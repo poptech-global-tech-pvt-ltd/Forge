@@ -1,0 +1,59 @@
+testName: PDP — verify tapping Change on Delivery section opens address selection
+platform: android
+noReset: true
+loginRequired: false
+retry: 1
+
+testCaseIds:
+  - PO-11048
+
+features:
+  - common
+  - login
+  - home
+  - shop
+
+tags:
+  - smoke
+
+
+steps:
+  - action: launchApp
+
+  - action: loginIfNeeded
+    value: "1234561122"
+    text: "560102"
+
+  - action: waitFor
+    element: home_tab
+
+  - action: tap
+    element: common_shop_tab
+
+  - action: waitFor
+    element: shop_search_button
+
+  - action: tap
+    element: shop_search_button
+
+  - action: enterText
+    element: search_input
+    value: "t-shirt"
+
+  - action: pressKey
+    value: search
+
+  - action: tap
+    element: product_list_item_title_0
+
+  # Scroll to delivery section
+  - action: scrollUntilVisible
+    element: product_details_change_address_button
+
+  # Tap Change button on delivery section
+  - action: tap
+    element: product_details_change_address_button
+
+  # Verify address selection opens
+  - action: verifyElement
+    element: address_selection_title_text

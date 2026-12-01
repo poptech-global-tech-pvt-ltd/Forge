@@ -92,6 +92,9 @@ public class ActionFactory {
             case "verifyWishlistFlow":       return new WishlistFlowAction();
             case "findCartItemIndex":        return new FindCartItemIndexAction();
 
+            // ── Deep link ─────────────────────────────────────────────────────
+            case "openDeepLink":          return new OpenDeepLinkAction();
+
             // ── AI-powered assertions (Maestro parity) ────────────────────────
             case "assertWithAI":          return new AssertWithAIAction();
             case "assertNoDefectsWithAI": return new AssertNoDefectsWithAIAction();

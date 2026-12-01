@@ -5,7 +5,7 @@ noReset: true
 loginRequired: false
 testCaseIds: [PO-13272, PO-13273, PO-13274, PO-13275]
 
-features: [common, billpay]
+features: [common, billpay, shop]
 
 tags: [rcbp, regression]
 
@@ -14,9 +14,20 @@ retry: 0
 steps:
   - action: launchApp
 
-  - action: call
-    flow: rcbp_history
-
+  - action: loginIfNeeded
+    value: "1234561122"
+    text: "560102"
+    
+  - action: tap
+    element: bills_tab  
+ 
+  # CONFIRM: entry point to RCBP transaction history
+  - action: scrollUntilVisible
+    element: rcbp_history
+   
+  - action: tap
+    element: rcbp_history
+    
   # PO-13272 — search by issuer name
   - action: tap
     element: pop_input_field_search_icon_row

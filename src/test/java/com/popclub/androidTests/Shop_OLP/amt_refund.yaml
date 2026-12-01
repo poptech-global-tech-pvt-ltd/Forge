@@ -1,0 +1,89 @@
+testName: OLP — verify Refund Amount on OLP matches ODP
+platform: android
+noReset: true
+loginRequired: false
+retry: 1
+
+testCaseIds:
+  - PO-11049
+
+features:
+  - common
+  - login
+  - home
+  - shop
+  - profile
+
+tags:
+  - smoke
+
+steps:
+  - action: launchApp
+
+  - action: loginIfNeeded
+    value: "1234561122"
+    text: "560102"
+
+  - action: waitFor
+    element: home_tab
+
+  # Navigate to orders
+  - action: call
+    flow: navigate_to_orders
+
+  - action: waitFor
+    element: order_item_v2_status_text
+    timeout: 10
+
+  # Scroll on OLP until we find an order with refund
+  - action: scrollUntilVisible
+    element: amt_refunded_row
+    testCaseId: PO-17030
+
+  # Check if price refund is present on OLP
+  - action: ifPresent
+    element: refund_item_price
+    steps:
+      - action: captureText
+        element: refund_item_price
+        variable: olp_price
+
+  # Check if popcoins refund is present on OLP
+  - action: ifPresent
+    element: refund_item_popcoin
+    steps:
+      - action: captureText
+        element: refund_item_popcoin
+        variable: olp_popcoins
+
+  # Tap that order to open ODP
+  - action: tap
+    element: amt_refunded_row
+
+  - action: waitFor
+    element: order_details_v2_status_text
+    timeout: 5
+    testCaseId: PO-17024
+
+  # If OLP had price, verify ODP also has matching amount
+  - action: ifVarNotEmpty
+    variable: olp_price
+    steps:
+      - action: captureText
+        element: odp_refund_combined_amount
+        variable: odp_amount
+      - action: assertStoredText
+        value: olp_price
+        variable: odp_amount
+        testCaseId: PO-17026
+
+  # If OLP had popcoins, verify ODP also shows popcoins
+  - action: ifVarNotEmpty
+    variable: olp_popcoins
+    steps:
+      - action: verifyElement
+        element: odp_refund_popcoins
+      - action: captureText
+        element: odp_refund_popcoins
+        variable: odp_popcoins
+        testCaseId: PO-17028

@@ -1,0 +1,75 @@
+testName: PDP Trust Markers — verify COD not available badge when product has no COD
+platform: android
+noReset: true
+loginRequired: false
+retry: 1
+
+features:
+  - common
+  - login
+  - home
+  - shop
+
+tags:
+  - smoke
+
+testCaseIds:
+  - PO-11049
+
+steps:
+  - action: launchApp
+
+  - action: loginIfNeeded
+    value: "1234561122"
+    text: "560102"
+
+  - action: waitFor
+    element: home_tab
+
+  # Navigate to Shop tab
+  - action: tap
+    element: common_shop_tab
+
+  - action: waitFor
+    element: shop_search_button
+
+  # Search for a product
+  - action: tap
+    element: shop_search_button
+
+  - action: enterText
+    element: search_input
+    value: "marshal"
+
+  - action: pressKey
+    value: search
+
+  # Capture product slug from first product listing
+  - action: captureText
+    element: product_list_item_title_0
+    variable: product_title
+
+  # Tap first product to open PDP
+  - action: tap
+    element: product_list_item_title_0
+
+  # Scroll to trust markers
+  - action: scrollUntilVisible
+    element: pdp_trust_attribute_item_0
+
+  # Capture the COD trust marker text
+  - action: captureText
+    element: pdp_trust_attribute_item_1
+    variable: cod_badge_text
+
+  # Verify COD badge shows "COD not available" for non-COD products
+  - action: assertStoredText
+    variable: cod_badge_text
+    value: "COD not available"
+
+  # Also verify other trust markers are present
+  - action: verifyElement
+    element: pdp_trust_attribute_item_0
+
+  - action: verifyElement
+    element: pdp_trust_attribute_item_2
