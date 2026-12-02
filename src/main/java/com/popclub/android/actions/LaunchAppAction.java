@@ -80,8 +80,13 @@ public class LaunchAppAction implements Action {
         }
         String adbHost = null;
 
-        // Cloud/STF mode: acquire device from STF to get serial + adbHost
-        if (CloudConfig.isCloudEnabled() && (serial == null || serial.isBlank())) {
+        // Cloud/STF mode: always acquire via STF, even when stf.device.serial is set —
+        // that setting PINS which farm device DeviceManager.getDevice() reserves (it reads
+        // the same CloudConfig.getDeviceSerial() internally), it does not mean "connect to
+        // this serial directly on this Mac." Short-circuiting to the local branch below just
+        // because `serial` was non-blank tried to `adb install`/connect to a farm-only device
+        // serial from the local machine, which obviously isn't reachable there.
+        if (CloudConfig.isCloudEnabled()) {
             System.out.println("[LaunchApp/Forge] Cloud mode — acquiring device from STF…");
             com.popclub.android.driver.DeviceInfo acquired =
                     com.popclub.android.driver.DeviceManager.getDevice();
@@ -116,6 +121,22 @@ public class LaunchAppAction implements Action {
             // Auto-install the app if not present on the device
             ensureAppInstalled(adbPrefix, serial);
 
+            // Grant all requested runtime permissions at the OS level before the app ever
+            // starts — same mechanism and timing as Appium's autoGrantPermissions capability
+            // (adb shell pm grant per permission). This means the permission dialog never
+            // appears at all, rather than reactively tapping "Allow" if/when one shows up.
+            if (com.popclub.android.cloud.CloudConfig.isAutoGrantPermissions()) {
+                grantAllPermissions(adbPrefix, APP_PACKAGE);
+            }
+
+            // Disable the system Autofill framework at the OS level — it's what renders the
+            // "Choose a phone number" bottom sheet (package com.google.android.gms, Cancel
+            // button) over the login screen's phone field on focus. Same approach as the
+            // permission pre-grant above: remove the dialog at the source instead of
+            // reactively dismissing/retrying around it in the login flow.
+            adbShell(adbPrefix, "settings", "put", "secure", "autofill_service", "null")
+                    .waitFor(5, java.util.concurrent.TimeUnit.SECONDS);
+
             // Wake screen and dismiss lock screen (swipe/insecure keyguard only)
             adbShell(adbPrefix, "input", "keyevent", "KEYCODE_WAKEUP")
                     .waitFor(3, java.util.concurrent.TimeUnit.SECONDS);
@@ -136,9 +157,56 @@ public class LaunchAppAction implements Action {
                 adbShell(adbPrefix, "am", "start", "-n", APP_PACKAGE + "/.LauncherFresh")
                         .waitFor(10, java.util.concurrent.TimeUnit.SECONDS);
             }
+            // `am start` returns as soon as the launch intent is issued, not once the app has
+            // actually finished cold-starting (process spawn, class loading, first frame). The
+            // very next test step fires the first real gRPC call immediately after this method
+            // returns — if the device is still mid cold-launch at that exact moment it can be
+            // briefly too busy to service ADB/keepalive traffic, surfacing as "Keepalive
+            // failed. The connection is likely gone" on step 1 even though nothing is actually
+            // wrong with the device or connection. Give it a moment to settle first.
+            Thread.sleep(2000);
             System.out.println("[LaunchApp/Forge] App launched — loginIfNeeded will handle login/navigation");
         } catch (Exception e) {
             throw new RuntimeException("[LaunchApp/Forge] Failed to start ForgeDriver: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Grants every runtime permission the app declares via `adb shell pm grant`, same as
+     * Appium's autoGrantPermissions capability. Reads the list from `dumpsys package` rather
+     * than hardcoding permission names, so it stays correct if the manifest changes.
+     */
+    private static void grantAllPermissions(String[] adbPrefix, String packageName) {
+        try {
+            Process dump = adbShell(adbPrefix, "dumpsys", "package", packageName);
+            dump.waitFor(10, java.util.concurrent.TimeUnit.SECONDS);
+            String out = new String(dump.getInputStream().readAllBytes());
+
+            java.util.regex.Matcher section = java.util.regex.Pattern
+                    .compile("requested permissions:\\s*\\n((?:\\s+android\\.permission\\.[\\w.]+\\s*\\n)+)")
+                    .matcher(out);
+            if (!section.find()) {
+                System.out.println("[LaunchApp/Forge] No requested permissions found via dumpsys — skipping auto-grant");
+                return;
+            }
+
+            java.util.regex.Matcher perms = java.util.regex.Pattern
+                    .compile("android\\.permission\\.[\\w.]+")
+                    .matcher(section.group(1));
+            int granted = 0;
+            while (perms.find()) {
+                String perm = perms.group();
+                try {
+                    Process grant = adbShell(adbPrefix, "pm", "grant", packageName, perm);
+                    grant.waitFor(5, java.util.concurrent.TimeUnit.SECONDS);
+                    granted++;
+                } catch (Exception ignored) {
+                    // Normal/signature-level permissions can't be granted this way — expected, not an error.
+                }
+            }
+            System.out.println("[LaunchApp/Forge] Auto-granted " + granted + " permission(s) for " + packageName);
+        } catch (Exception e) {
+            System.out.println("[LaunchApp/Forge] Permission auto-grant failed: " + e.getMessage());
         }
     }
 

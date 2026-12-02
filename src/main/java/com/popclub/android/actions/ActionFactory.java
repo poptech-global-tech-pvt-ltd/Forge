@@ -12,6 +12,7 @@ public class ActionFactory {
             case "toggleMobileData":  return new ToggleMobileDataAction();
             case "tap":               return new TapAction();
             case "enterText":         return new EnterTextAction();
+            case "clearAndType":      return new ClearAndTypeAction();
             case "launchApp":         return new LaunchAppAction();
             case "tapIfPresent":      return new TapIfPresentAction();
             case "waitFor":           return new WaitForAction();

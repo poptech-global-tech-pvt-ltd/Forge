@@ -10,5 +10,7 @@ public class LoginRequestDto {
     @JsonProperty("mobile_number")
     public String mobileNumber;
 
-    public LoginRequestDto(String mobileNumber) { this.mobileNumber = mobileNumber; }
+    public LoginRequestDto(String mobileNumber) {
+        this.mobileNumber = mobileNumber;
+    }
 }

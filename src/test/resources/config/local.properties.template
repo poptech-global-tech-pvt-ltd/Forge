@@ -107,6 +107,10 @@ appium.node.path=~/.nvm/versions/node/v20.20.1/bin/node
 # SET ME: Android SDK root — leave blank to fall back to $ANDROID_HOME env var
 android.home=
 
+# SET ME: JDK 17 home — Forge's Lombok version requires JDK 17's javac internals; forge-ui
+# reads this to set JAVA_HOME for the mvn process it spawns (falls back to $JAVA_HOME env var).
+java.home=
+
 # Auto-grant all permission dialogs and dismiss generic dialogs between steps (forge mode)
 forge.auto.grant.permissions=true
 forge.auto.dismiss.dialogs=true

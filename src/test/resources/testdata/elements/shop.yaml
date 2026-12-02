@@ -858,6 +858,7 @@ order_details_v2_cancel_reason_selection_v2_item_item_0:
   android:
     - type: accessibilityId
       value: order_details_v2_cancel_reason_selection_v2_item1_item_0
+      value: order_details_v2_cancel_reason_selection_v2_item1_item_0  # healed from: order_details_v2_cancel_reason_selection_v2_item_item_0
 order_details_v2_cancel_reason_selection_v2_item_item_1:
   android:
     - type: accessibilityId
@@ -922,6 +923,7 @@ order_details_v2_status_text:
   android:
     - type: accessibilityId
       value: order_details_v2_row
+      value: order_details_v2_row  # healed from: order_details_v2_status_text
 order_details_v2_track_button:
   android:
     - type: accessibilityId

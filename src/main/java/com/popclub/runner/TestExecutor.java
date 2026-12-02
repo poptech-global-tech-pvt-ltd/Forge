@@ -225,6 +225,23 @@ public class TestExecutor {
                 continue;
             }
 
+            // ── pollUntil (forge-only) ────────────────────────────────────────
+            if ("pollUntil".equalsIgnoreCase(step.action)) {
+                try {
+                    handlePollUntil(step);
+                } catch (Exception e) {
+                    LoggerUtil.fail("Step " + stepIndex + " failed: " + e.getMessage());
+                    throw e;
+                }
+                stepIndex++;
+                continue;
+            }
+
+            // ── break (stops the nearest enclosing repeat loop) ───────────────
+            if ("break".equalsIgnoreCase(step.action)) {
+                throw new BreakLoopException();
+            }
+
             // ── Conditional steps (ifPresent / ifNotPresent) ──────────────────
             if ("ifPresent".equalsIgnoreCase(step.action)
                     || "ifNotPresent".equalsIgnoreCase(step.action)) {
@@ -306,7 +323,12 @@ public class TestExecutor {
                 for (int r = 0; r < times; r++) {
                     System.out.println("[repeat] iteration " + (r+1) + "/" + times);
                     if (step.steps != null && !step.steps.isEmpty()) {
-                        resolveAndRunSteps(new ArrayList<>(step.steps), maxRetry);
+                        try {
+                            resolveAndRunSteps(new ArrayList<>(step.steps), maxRetry);
+                        } catch (BreakLoopException brk) {
+                            System.out.println("[repeat] break at iteration " + (r+1));
+                            break;
+                        }
                     }
                 }
                 stepIndex++;
@@ -368,8 +390,9 @@ public class TestExecutor {
 
             int attempt = 0;
             boolean success = false;
+            int localMaxRetry = step.noRetry ? 0 : maxRetry;
 
-            while (attempt <= maxRetry && !success) {
+            while (attempt <= localMaxRetry && !success) {
 
                 try {
 
@@ -377,11 +400,12 @@ public class TestExecutor {
                             "[" + stepIndex + "] " + step.action
                     );
 
-                    // Pre-step: auto-grant permissions / dismiss dialogs in forge mode
-                    if (ForgeDriverContext.isActive()
-                            && (TestContext.isAutoGrantPermissions() || TestContext.isAutoDismissDialogs())) {
-                        com.popclub.android.actions.LoginIfNeededAction.autoHandleDialogs(ForgeDriverContext.get());
-                    }
+                    // Permissions are pre-granted at launch (LaunchAppAction.grantAllPermissions)
+                    // and onboarding/login dialogs are handled in-flow by forgeLogin() itself.
+                    // Running the full autoHandleDialogs checklist (~25+ sequential gRPC calls)
+                    // before every single step — not just login/launch — multiplied call volume
+                    // across the whole suite and contributed to CLOSE_WAIT socket exhaustion on
+                    // the device's gRPC server (confirmed via on-device netstat). Removed.
 
                     Action action = ActionFactory.get(step.action);
                     action.perform(step);
@@ -417,10 +441,12 @@ public class TestExecutor {
 
                     attempt++;
 
-                    if (attempt > maxRetry) {
+                    if (attempt > localMaxRetry) {
 
                         // ── Self-healing: scan screen and try to fix element mismatch ──
-                        boolean healed = SelfHealingEngine.tryHeal(
+                        // Skipped for noRetry steps — it re-invokes perform(), which is exactly
+                        // the blind extra attempt noRetry exists to prevent for mutating actions.
+                        boolean healed = !step.noRetry && SelfHealingEngine.tryHeal(
                                 step, TestContext.getPlatform(), e);
 
                         if (healed) {
@@ -618,6 +644,17 @@ public class TestExecutor {
      * is visible within a short probe timeout.
      */
     private static boolean isElementPresent(Step step) {
+        if (ForgeDriverContext.isActive()) {
+            String tag = ForgeDriverContext.forgeTag(step);
+            if (tag == null || tag.isBlank()) return false;
+            com.popclub.driver.ForgeDriverClient forge = ForgeDriverContext.get();
+            long deadline = System.currentTimeMillis() + 3000;
+            while (System.currentTimeMillis() < deadline) {
+                if (forge.isPresent(tag)) return true;
+                try { Thread.sleep(200); } catch (InterruptedException ignored) {}
+            }
+            return false;
+        }
         AppiumDriver driver;
         try {
             driver = DriverManager.getDriver();
@@ -632,6 +669,79 @@ public class TestExecutor {
                                 LocatorUtil.getLocator(loc)));
                 return true;
             } catch (Exception ignored) {}
+        }
+        return false;
+    }
+
+    /** Thrown by the {@code break} action to stop a {@code repeat} loop early. Never escapes resolveAndRunSteps. */
+    private static class BreakLoopException extends RuntimeException {}
+
+    /**
+     * pollUntil (forge-only): polls until one of {@code step.anyOf} is present, tapping-and-
+     * continuing through {@code step.dismissFlow}'s entries along the way (a flow loaded via
+     * FlowLoader whose entries' {@code element} is a literal ForgeDriver tag, not resolved via
+     * the elements YAML). Stores the matched branch's {@code as} value (or the tag itself if
+     * {@code as} is unset) under {@code resultVar}.
+     * On timeout: throws unless {@code onTimeout: continue}, in which case resultVar is left "".
+     */
+    private void handlePollUntil(Step step) {
+        if (!ForgeDriverContext.isActive()) {
+            throw new RuntimeException("pollUntil is only supported in forge mode");
+        }
+        if (step.anyOf == null || step.anyOf.isEmpty()) {
+            throw new RuntimeException("pollUntil: 'anyOf' list is required");
+        }
+        com.popclub.driver.ForgeDriverClient forge = ForgeDriverContext.get();
+        long timeoutMs = (step.timeoutSec > 0 ? step.timeoutSec : 15) * 1000L;
+        long pollMs = step.pollMs > 0 ? step.pollMs : 500;
+        List<Step> dismissSteps = (step.dismissFlow != null && !step.dismissFlow.isBlank())
+                ? FlowLoader.load(step.dismissFlow) : null;
+
+        if (step.resultVar != null && !step.resultVar.isBlank()) {
+            TestContext.setScalarData(step.resultVar, "");
+        }
+
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        String matched = null;
+        while (System.currentTimeMillis() < deadline) {
+            if (dismissSteps != null && tapFirstPresent(forge, dismissSteps)) {
+                continue;
+            }
+            for (Step.AnyOf branch : step.anyOf) {
+                if (branch.element != null && !branch.element.isBlank() && forge.isPresent(branch.element)) {
+                    matched = branch.as != null && !branch.as.isBlank() ? branch.as : branch.element;
+                    break;
+                }
+            }
+            if (matched != null) break;
+            try { Thread.sleep(pollMs); } catch (InterruptedException ignored) {}
+        }
+
+        if (matched == null) {
+            if ("continue".equalsIgnoreCase(step.onTimeout)) {
+                System.out.println("[pollUntil] timed out — continuing (onTimeout: continue)");
+                return;
+            }
+            String elems = step.anyOf.stream().map(b -> b.element).collect(java.util.stream.Collectors.joining(", "));
+            throw new RuntimeException("[pollUntil] Timed out waiting for any of: " + elems);
+        }
+        System.out.println("[pollUntil] matched: " + matched);
+        if (step.resultVar != null && !step.resultVar.isBlank()) {
+            TestContext.setScalarData(step.resultVar, matched);
+        }
+    }
+
+    /** Taps the first entry (by literal ForgeDriver tag) found present; returns false if none matched. */
+    private static boolean tapFirstPresent(com.popclub.driver.ForgeDriverClient forge, List<Step> steps) {
+        for (Step s : steps) {
+            String tag = s.element;
+            if (tag == null || tag.isBlank()) continue;
+            if (forge.isPresent(tag)) {
+                System.out.println("[pollUntil] dismissing known dialog: " + tag);
+                forge.tap(tag);
+                try { Thread.sleep(400); } catch (InterruptedException ignored) {}
+                return true;
+            }
         }
         return false;
     }
@@ -738,6 +848,18 @@ public class TestExecutor {
                 continue;
             }
 
+            // ── pollUntil (forge-only) ────────────────────────────────────────
+            if ("pollUntil".equalsIgnoreCase(step.action)) {
+                handlePollUntil(step);
+                idx++;
+                continue;
+            }
+
+            // ── break (stops the nearest enclosing repeat loop) ───────────────
+            if ("break".equalsIgnoreCase(step.action)) {
+                throw new BreakLoopException();
+            }
+
             // ── ifPresent / ifNotPresent ──────────────────────────────────────
             if ("ifPresent".equalsIgnoreCase(step.action) || "ifNotPresent".equalsIgnoreCase(step.action)) {
                 boolean wantPresent = "ifPresent".equalsIgnoreCase(step.action);
@@ -791,7 +913,12 @@ public class TestExecutor {
                 for (int r = 0; r < times; r++) {
                     System.out.println("[repeat] iteration " + (r+1) + "/" + times);
                     if (step.steps != null && !step.steps.isEmpty()) {
-                        resolveAndRunSteps(new ArrayList<>(step.steps), maxRetry, isFlow);
+                        try {
+                            resolveAndRunSteps(new ArrayList<>(step.steps), maxRetry, isFlow);
+                        } catch (BreakLoopException brk) {
+                            System.out.println("[repeat] break at iteration " + (r+1));
+                            break;
+                        }
                     }
                 }
                 idx++;
@@ -823,7 +950,8 @@ public class TestExecutor {
             // ── Normal action ─────────────────────────────────────────────────
             int attempt = 0;
             boolean success = false;
-            while (attempt <= maxRetry && !success) {
+            int localMaxRetry = step.noRetry ? 0 : maxRetry;
+            while (attempt <= localMaxRetry && !success) {
                 try {
                     if (isFlow) {
                         LoggerUtil.step("[F:" + idx + "] " + step.action
@@ -844,7 +972,7 @@ public class TestExecutor {
                     }
                 } catch (Exception e) {
                     attempt++;
-                    if (attempt > maxRetry) {
+                    if (attempt > localMaxRetry) {
                         if (isFlow) {
                             LoggerUtil.fail("F:" + idx + " failed: " + e.getMessage());
                         }
