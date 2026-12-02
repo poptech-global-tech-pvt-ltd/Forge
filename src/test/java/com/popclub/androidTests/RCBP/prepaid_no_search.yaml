@@ -41,4 +41,4 @@ steps:
     
   - action: verifyElement
     element: no_contact_found
-    testCaseID: P0-13175
+    testCaseId: P0-13175

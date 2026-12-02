@@ -15,6 +15,7 @@ features:
 
 tags:
   - smoke
+  - pdp
 
 
 steps:

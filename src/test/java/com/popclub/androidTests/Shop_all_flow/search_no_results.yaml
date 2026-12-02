@@ -48,7 +48,7 @@ steps:
     value: search
 
   - action: waitFor
-    accessibilityId: Empty state
+    element: Empty state
 
   - action: assertText
     element: search_no_products_found

@@ -12,6 +12,7 @@ features:
 
 tags:
   - smoke
+  - pdp
 
 testCaseIds:
   - PO-11049

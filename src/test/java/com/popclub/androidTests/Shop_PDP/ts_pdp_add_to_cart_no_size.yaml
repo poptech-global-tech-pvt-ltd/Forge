@@ -16,6 +16,7 @@ features:
 tags:
   - regression
   - shop
+  - pdp
 
 steps:
   - action: launchApp

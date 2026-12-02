@@ -84,5 +84,5 @@ steps:
   - action: assertStoredText
     value: "wishlisted_title"
     
-  - acrtion: tap
+  - action: tap
     element: cart_iteam_decrease
