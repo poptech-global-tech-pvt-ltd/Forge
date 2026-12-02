@@ -1583,3 +1583,105 @@ your_cart_merchant_background:
   android:
     - type: accessibilityId
       value: Merchant background
+
+
+7_day_return:
+  android:
+    - type: accessibilityId
+      value: 7 days&#10;return
+amt_refunded_row:
+  android:
+    - type: accessibilityId
+      value: order_item_v2_refund_row
+cod_available:
+  android:
+    - type: accessibilityId
+      value: COD&#10;available
+edge_image_banner_image_0:
+  android:
+    - type: accessibilityId
+      value: edge_image_banner_image_0
+make_it_pop:
+  android:
+    - type: accessibilityId
+      value: payment_sounds_sound_row
+odp_refund_accordion:
+  android:
+    - type: accessibilityId
+      value: pop_accordion_row
+odp_refund_amount_text:
+  android:
+    - type: accessibilityId
+      value: odp_refund_amount_text
+odp_refund_combined_amount:
+  android:
+    - type: accessibilityId
+      value: odp_refund_combined_amount_row
+odp_refund_date:
+  android:
+    - type: accessibilityId
+      value: odp_refund_date_text
+odp_refund_destination:
+  android:
+    - type: accessibilityId
+      value: odp_refund_destination_text
+odp_refund_popcoins:
+  android:
+    - type: accessibilityId
+      value: odp_refund_popcoins_text
+odp_refund_popcoins_text:
+  android:
+    - type: accessibilityId
+      value: odp_refund_popcoins_text
+odp_refund_rrn_copy_button:
+  android:
+    - type: accessibilityId
+      value: order_details_v2_refund_rrn_copy_icon
+odp_refund_rrn_text:
+  android:
+    - type: accessibilityId
+      value: odp_refund_rrn_text
+odp_refund_status_card:
+  android:
+    - type: accessibilityId
+      value: order_details_v2_refund_status_card
+odp_refund_status_label:
+  android:
+    - type: accessibilityId
+      value: odp_refund_status_label_text
+odp_refund_timeline_step_0:
+  android:
+    - type: accessibilityId
+      value: odp_refund_timeline_step_0
+odp_refund_timeline_step_1:
+  android:
+    - type: accessibilityId
+      value: odp_refund_timeline_step_1
+odp_refund_timeline_step_2:
+  android:
+    - type: accessibilityId
+      value: odp_refund_timeline_step_2
+pdp_delivery_date_text:
+  android:
+    - type: accessibilityId
+      value: pdp_delivery_date_text
+poptunes:
+  android:
+    - type: accessibilityId
+      value: home_landscape_slider_item_1
+refund_item_popcoin:
+  android:
+    - type: accessibilityId
+      value: order_item_v2_refund_popcoins_text
+refund_item_price:
+  android:
+    - type: accessibilityId
+      value: order_item_v2_refund_amount_text
+refund_row:
+  android:
+    - type: accessibilityId
+      value: order_details_v2_refund_footer_text_row
+Trusted_seller:
+  android:
+    - type: accessibilityId
+      value: Trusted&#10;seller

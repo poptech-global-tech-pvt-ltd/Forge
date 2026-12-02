@@ -87,6 +87,9 @@ public class ActionFactory {
             };
             case "call":                     return step -> {}; // no-op sentinel
 
+            // ── Deep link ─────────────────────────────────────────────────────
+            case "openDeepLink":          return new OpenDeepLinkAction();
+
             // ── Search / Cart / Wishlist flows ────────────────────────────────
             case "searchAndVerifyCartPrice": return new SearchCartPriceAction();
             case "cartRemoveItem":           return new CartRemoveAction();

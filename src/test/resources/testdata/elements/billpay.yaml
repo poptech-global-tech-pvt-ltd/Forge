@@ -608,3 +608,45 @@ bill_pay_txn_history_search_input:
   android:
     - type: accessibilityId
       value: bill_pay_txn_history_search_input
+
+
+bill_pay_txn_history_filter_option_0:
+  android:
+    - type: accessibilityId
+      value: bill_pay_txn_history_filter_option_0
+bill_pay_txn_history_filter_option_1:
+  android:
+    - type: accessibilityId
+      value: bill_pay_txn_history_filter_option_1
+bills_tab:
+  android:
+    - type: accessibilityId
+      value: Bills
+month:
+  android:
+    - type: accessibilityId
+      value: bill_pay_txn_history_filter_chip_item_0
+postpaid:
+  android:
+    - type: accessibilityId
+      value: home_landscape_slider_item_2
+prepaid_no_result:
+  android:
+    - type: accessibilityId
+      value: pop_list_item_headline_text
+prepaid_recharge:
+  android:
+    - type: accessibilityId
+      value: home_landscape_slider_item_0
+rcbp_history:
+  android:
+    - type: accessibilityId
+      value: edge_image_banner_image_9
+rcbp_tab:
+  android:
+    - type: accessibilityId
+      value: common_bills_tab
+total_price:
+  android:
+    - type: accessibilityId
+      value: bill_pay_review_summary_total_value

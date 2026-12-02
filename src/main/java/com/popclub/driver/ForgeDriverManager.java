@@ -50,14 +50,16 @@ public class ForgeDriverManager {
         final int adbForwardPort;
         final String adbHost;
         final Thread forwardKeepAlive;
+        final Process logcatProc;
 
-        Instance(Process instrumentProcess, ForgeDriverClient client, int hostPort, int adbForwardPort, String adbHost, Thread forwardKeepAlive) {
+        Instance(Process instrumentProcess, ForgeDriverClient client, int hostPort, int adbForwardPort, String adbHost, Thread forwardKeepAlive, Process logcatProc) {
             this.instrumentProcess = instrumentProcess;
             this.client            = client;
             this.hostPort          = hostPort;
             this.adbForwardPort    = adbForwardPort;
             this.adbHost           = adbHost;
             this.forwardKeepAlive  = forwardKeepAlive;
+            this.logcatProc        = logcatProc;
         }
     }
 
@@ -190,7 +192,11 @@ public class ForgeDriverManager {
                 if (client.isAlive()) {
                     System.out.println("[ForgeDriverManager] ✅ ForgeDriver ready on "
                             + grpcHost + ":" + hostPort + " (device " + deviceSerial + ")");
-                    logcatProc.destroyForcibly(); // one-shot diagnostic — not needed once connected
+                    // Previously killed here as a "one-shot startup diagnostic" — but that
+                    // meant a crash LATER in the test (confirmed via `INSTRUMENTATION_RESULT:
+                    // shortMsg=Process crashed`) never got its actual exception/stack trace
+                    // captured, since nothing was mirroring logcat by that point. Keep it
+                    // running for the whole test; stop() tears it down.
                     // The 5s re-issue above only runs during this startup wait — once this
                     // method returns, nothing kept the forward alive for the rest of the test.
                     // If the forward entry ever gets silently dropped mid-run (adb server
@@ -234,7 +240,7 @@ public class ForgeDriverManager {
                     }, "forge-forward-keepalive-" + deviceSerial);
                     forwardKeepAlive.setDaemon(true);
                     forwardKeepAlive.start();
-                    instances.put(deviceSerial, new Instance(instrProc, client, hostPort, adbForwardPort, adbHost, forwardKeepAlive));
+                    instances.put(deviceSerial, new Instance(instrProc, client, hostPort, adbForwardPort, adbHost, forwardKeepAlive, logcatProc));
                     return client;
                 }
                 // Re-issue adb forward every 5s — in cloud mode the forward can drop if the
@@ -275,6 +281,9 @@ public class ForgeDriverManager {
         }
         if (inst.instrumentProcess != null) {
             inst.instrumentProcess.destroyForcibly();
+        }
+        if (inst.logcatProc != null) {
+            inst.logcatProc.destroyForcibly();
         }
         try {
             adb(deviceSerial, inst.adbHost, "forward", "--remove", "tcp:" + inst.adbForwardPort);
