@@ -144,6 +144,12 @@ public class LoginIfNeededAction implements Action {
 
         System.out.println("[loginIfNeeded/forge] Login screen detected — performing login…");
         forge.tap(PHONE_INPUT_TAG);
+        Thread.sleep(1500);
+
+        // GMS "Choose a phone number" or Google account chooser can appear after tapping
+        // the phone input field — dismiss it before typing.
+        dismissGmsPhoneChooser(forge);
+
         forge.clearAndType(phone);
         forge.tap(CONTINUE_BTN_TAG);
 
@@ -205,6 +211,34 @@ public class LoginIfNeededAction implements Action {
     }
 
     /** Taps the first visible system permission dialog button via ForgeDriver text search. */
+    /**
+     * Dismisses the GMS "Choose a phone number" bottom sheet or Google account chooser
+     * that can appear when a phone input field is focused.
+     */
+    private void dismissGmsPhoneChooser(com.popclub.driver.ForgeDriverClient forge) {
+        try {
+            // "Cancel" button on Google phone number chooser (resource-id com.google.android.gms:id/cancel)
+            for (String label : new String[]{"Cancel", "None of the above", "NONE OF THE ABOVE", "Not now"}) {
+                try {
+                    if (!forge.searchByText(label).isEmpty()) {
+                        forge.tapByText(label);
+                        System.out.println("[loginIfNeeded/forge] ✅ Dismissed GMS phone chooser: " + label);
+                        Thread.sleep(500);
+                        return;
+                    }
+                } catch (Exception ignored) {}
+            }
+            // Fallback: press back to dismiss any overlay
+            if (!forge.isPresent(PHONE_INPUT_TAG)) {
+                forge.pressBack();
+                System.out.println("[loginIfNeeded/forge] Pressed back to dismiss overlay");
+                Thread.sleep(500);
+            }
+        } catch (Exception e) {
+            System.out.println("[loginIfNeeded/forge] GMS dismiss error: " + e.getMessage());
+        }
+    }
+
     private void dismissSystemDialogs(com.popclub.driver.ForgeDriverClient forge) {
         autoHandleDialogs(forge);
     }

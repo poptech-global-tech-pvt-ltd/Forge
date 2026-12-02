@@ -165,6 +165,18 @@ public class LaunchAppAction implements Action {
             // failed. The connection is likely gone" on step 1 even though nothing is actually
             // wrong with the device or connection. Give it a moment to settle first.
             Thread.sleep(2000);
+
+            // Wait for Google/GMS dialogs to appear — they can take a few seconds
+            // to render after app launch, especially on first boot or fresh install.
+            System.out.println("[LaunchApp/Forge] Waiting 5s for system dialogs to appear…");
+            Thread.sleep(5000);
+
+            // Dismiss Google/GMS system dialogs that can overlay the app (account chooser,
+            // sign-in prompts, permission dialogs). Same logic as the Appium-mode
+            // dismissSystemDialogs(), but driven via adb + ForgeDriver since there is no
+            // Appium WebDriver session in Forge mode.
+            dismissSystemDialogsForge(adbPrefix, ForgeDriverContext.get());
+
             System.out.println("[LaunchApp/Forge] App launched — loginIfNeeded will handle login/navigation");
         } catch (Exception e) {
             throw new RuntimeException("[LaunchApp/Forge] Failed to start ForgeDriver: " + e.getMessage(), e);
@@ -453,6 +465,97 @@ public class LaunchAppAction implements Action {
             System.out.println("[LaunchApp] Dismissed a system dialog (round " + round + "), checking again…");
             sleep(200);
         }
+    }
+
+    /**
+     * Forge-mode equivalent of dismissSystemDialogs — uses ForgeDriver's UiAutomator access
+     * and adb shell to dismiss Google/GMS overlays before the test proceeds.
+     */
+    private void dismissSystemDialogsForge(String[] adbPrefix,
+                                            com.popclub.driver.ForgeDriverClient forge) {
+        for (int round = 1; round <= DIALOG_DISMISS_ROUNDS; round++) {
+            boolean dismissed = false;
+            try {
+                // Google account chooser — Cancel button
+                dismissed |= forgeTapResourceId(adbPrefix, "com.google.android.gms:id/cancel",
+                        "Google account chooser — Cancel");
+
+                // Google sign-in — Decline button
+                dismissed |= forgeTapResourceId(adbPrefix, "com.google.android.gms:id/decline_button",
+                        "Google sign-in — Decline");
+
+                // Runtime permission dialog — Don't allow (AOSP + GMS variants)
+                dismissed |= forgeTapResourceId(adbPrefix,
+                        "com.android.permissioncontroller:id/permission_deny_button",
+                        "Runtime permission — Don't allow (AOSP)");
+                dismissed |= forgeTapResourceId(adbPrefix,
+                        "com.google.android.permissioncontroller:id/permission_deny_button",
+                        "Runtime permission — Don't allow (GMS)");
+
+                // Generic system dialog Cancel/Deny
+                dismissed |= forgeTapResourceId(adbPrefix, "android:id/button2",
+                        "System dialog — Cancel/Deny");
+
+                // App update — Later
+                dismissed |= forgeTapAccessibilityId(forge, "app_update_later_button",
+                        "App update — Later");
+
+                // Onboarding / tour — Close
+                dismissed |= forgeTapAccessibilityId(forge, "Close",
+                        "App tour — Close/Skip");
+
+            } catch (Exception e) {
+                System.out.println("[LaunchApp/Forge] Dialog dismiss error: " + e.getMessage());
+            }
+
+            if (!dismissed) {
+                System.out.println("[LaunchApp/Forge] No system dialogs detected (round " + round + ")");
+                break;
+            }
+            System.out.println("[LaunchApp/Forge] Dismissed dialog (round " + round + "), checking again…");
+            sleep(500);
+        }
+    }
+
+    private boolean forgeTapResourceId(String[] adbPrefix, String resourceId, String description) {
+        try {
+            // Dump current UI hierarchy and check if the resource ID is present
+            Process p = adbShell(adbPrefix, "uiautomator", "dump", "/dev/tty");
+            p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS);
+            String dump = new String(p.getInputStream().readAllBytes());
+            if (!dump.contains(resourceId)) return false;
+
+            // Extract bounds from the node: bounds="[x1,y1][x2,y2]"
+            int idx = dump.indexOf(resourceId);
+            int boundsIdx = dump.indexOf("bounds=\"", idx);
+            if (boundsIdx < 0) return false;
+            String boundsStr = dump.substring(boundsIdx + 8, dump.indexOf("\"", boundsIdx + 8));
+            // Parse [x1,y1][x2,y2]
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]").matcher(boundsStr);
+            if (!m.find()) return false;
+            int cx = (Integer.parseInt(m.group(1)) + Integer.parseInt(m.group(3))) / 2;
+            int cy = (Integer.parseInt(m.group(2)) + Integer.parseInt(m.group(4))) / 2;
+
+            adbShell(adbPrefix, "input", "tap", String.valueOf(cx), String.valueOf(cy))
+                    .waitFor(3, java.util.concurrent.TimeUnit.SECONDS);
+            System.out.println("[LaunchApp/Forge] ✅ Dismissed: " + description + " (tap " + cx + "," + cy + ")");
+            Thread.sleep(500);
+            return true;
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private boolean forgeTapAccessibilityId(com.popclub.driver.ForgeDriverClient forge,
+                                             String accessibilityId, String description) {
+        try {
+            if (forge != null && forge.isPresent(accessibilityId)) {
+                forge.tap(accessibilityId);
+                System.out.println("[LaunchApp/Forge] ✅ Dismissed: " + description);
+                return true;
+            }
+        } catch (Exception ignored) {}
+        return false;
     }
 
     /** Returns true if the element was found and tapped. */
