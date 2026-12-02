@@ -126,3 +126,9 @@ login_merged_login_and_otp_screen_button_3:
   android:
     - type: accessibilityId
       value: login_merged_login_and_otp_screen_button_3
+
+# ─── Post-login permission consent (first login only) ─────────────────────────
+login_permission_consent_skip_button:
+  android:
+    - type: accessibilityId
+      value: login_permission_consent_skip_button

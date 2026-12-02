@@ -82,4 +82,37 @@ public class Step {
      * Useful for transient elements like snackbars/toasts — stores empty string instead.
      */
     public boolean optional = false;
+
+    /**
+     * If true, this step is attempted exactly once — no step-level retry, no self-heal
+     * retry. Use for non-idempotent mutating actions (type/clearAndType) where a "landed
+     * late" timeout followed by a blind retry can run the mutation twice (e.g. the field
+     * ends up with the text typed twice) rather than being safely re-attempted.
+     */
+    public boolean noRetry = false;
+
+    // ── pollUntil (forge-only): poll for the first of several elements to appear ────
+    /** Candidate elements to watch for; each is a literal ForgeDriver tag (not resolved via the elements YAML). */
+    public List<AnyOf> anyOf;
+    /** Name of a flow (androidFlows/&lt;name&gt;.yaml) whose entries are tap-if-present'd on every poll
+     *  iteration before re-checking anyOf — lets transient dialogs be dismissed without ending the poll. */
+    public String dismissFlow;
+    /** Variable name to store the matched branch's {@code as} value under. Reset to "" at the start of each poll. */
+    public String resultVar;
+    /** Poll deadline in seconds. -1 = default (15s). */
+    public int timeoutSec = -1;
+    /** Delay between poll iterations in ms. -1 = default (500ms). */
+    public int pollMs = -1;
+    /** "fail" (default) throws on timeout; "continue" leaves resultVar empty and moves on. */
+    public String onTimeout;
+
+    /** One candidate element for pollUntil's anyOf list. */
+    public static class AnyOf {
+        public String element;
+        public String as;
+    }
+
+    // ── captureToken ──────────────────────────────────────────────────────────
+    /** If true, clears the on-disk token cache before reading — use right after a fresh login. */
+    public boolean clearCache = false;
 }

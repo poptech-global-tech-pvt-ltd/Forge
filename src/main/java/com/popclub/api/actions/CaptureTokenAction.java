@@ -34,6 +34,12 @@ public class CaptureTokenAction implements Action {
     @Override
     public void perform(Step step) {
 
+        // A fresh login just happened — the on-disk cache may still hold the PREVIOUS
+        // session's token, so clear it before reading (set clearCache: true right after login).
+        if (step.clearCache) {
+            TokenExtractor.clearCache();
+        }
+
         // Read token from device SharedPreferences (written by the app after login)
         // Always overwrites — if login happened again the new token replaces the old one
         String deviceSerial = System.getProperty("deviceSerial", "");
@@ -49,6 +55,18 @@ public class CaptureTokenAction implements Action {
             TestContext.setUserToken(token);
             // Also expose as ${auth_token} for ${} interpolation in fetchApi steps
             TestContext.setScalarData("auth_token", token);
+
+            String legacy = TokenExtractor.getLegacyToken(deviceSerial);
+            if (legacy == null || legacy.isBlank()) {
+                legacy = TokenExtractor.getLegacyFromCache();
+            }
+            if (legacy != null && !legacy.isBlank()) {
+                TestContext.setLegacyToken(legacy);
+                TestContext.setScalarData("legacy_token", legacy);
+                TokenExtractor.saveLegacyToCache(legacy);
+                System.out.println("  ✅ Legacy DRF token captured");
+            }
+
             String preview = token.length() > 20
                     ? token.substring(0, 10) + "…" + token.substring(token.length() - 6)
                     : token;

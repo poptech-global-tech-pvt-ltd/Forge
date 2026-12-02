@@ -46,12 +46,12 @@ function readLocalProps() {
 const LOCAL_PROPS = readLocalProps();
 const JAVA_HOME = LOCAL_PROPS['java.home'] || process.env.JAVA_HOME || '';
 
-// ─── Cloud / STF config (from cloud.properties + local.cloud.properties) ─────
+// ─── Cloud / STF config (from cloud.properties + local.properties) ───────────
 function readCloudProps() {
   const out = {};
   for (const rel of [
-    'src/test/resources/cloud.properties',
-    'src/test/resources/config/local.cloud.properties',
+    'src/main/resources/cloud.properties',
+    'src/test/resources/config/local.properties',
   ]) {
     const full = path.join(FORGE_ROOT, rel);
     if (!fs.existsSync(full)) continue;
@@ -257,16 +257,20 @@ function getConnectedDevice() {
   return null;
 }
 
-// Build `adb [-s <serial>] shell <cmd>` string for use with run()
+// Build `adb [-H host -P 5037] [-s <serial>] shell <cmd>` string for use with run()
 function adbShell(cmd) {
-  const serial = getConnectedDevice();
-  return serial ? `adb -s ${serial} shell ${cmd}` : `adb shell ${cmd}`;
+  const serial = CLOUD_ENABLED ? mirrorSerial : getConnectedDevice();
+  if (!serial) return `adb shell ${cmd}`;
+  const hostFlags = (CLOUD_ENABLED && mirrorAdbHost) ? `-H ${mirrorAdbHost} -P 5037 ` : '';
+  return `adb ${hostFlags}-s ${serial} shell ${cmd}`;
 }
 
 // Build args array for spawn('adb', adbArgs(...))
 function adbArgs(...args) {
-  const serial = getConnectedDevice();
-  return serial ? ['-s', serial, ...args] : [...args];
+  const serial = CLOUD_ENABLED ? mirrorSerial : getConnectedDevice();
+  if (!serial) return [...args];
+  const hostFlags = (CLOUD_ENABLED && mirrorAdbHost) ? ['-H', mirrorAdbHost, '-P', '5037'] : [];
+  return [...hostFlags, '-s', serial, ...args];
 }
 
 // ─── API Routes ──────────────────────────────────────────────────────────────
@@ -1046,9 +1050,11 @@ let runWasStopped = false;   // true when user clicked Stop — suppresses 'done
 let lastRunKey    = null;    // "<file>@<timestamp>" — deduplicate rapid duplicate triggers
 let lastRunAt     = 0;
 
-// Active device for mirror/screenshot in cloud mode — set from Maven stdout
+// Active device for mirror/screenshot in cloud mode — set from Maven stdout, or manually
+// via /api/mirror/connect when no test is running.
 let mirrorSerial  = null;
 let mirrorAdbHost = null;
+let manualMirror  = false; // true when mirrorSerial was set by /api/mirror/connect, not a real test run
 
 wss.on('connection', (ws) => {
   console.log('UI client connected');
@@ -1211,6 +1217,56 @@ async function stfReleaseDevice(serial) {
   }
 }
 
+// GET /api/stf/devices — list devices on the farm (for the manual mirror picker).
+app.get('/api/stf/devices', async (req, res) => {
+  try {
+    const tok = await stfToken();
+    if (!tok) return res.status(502).json({ error: 'Could not obtain STF auth token' });
+    const devR = await httpsJson(`${STF_BASE_URL}/api/v1/devices`, {
+      headers: { Authorization: `Bearer ${tok}` },
+    });
+    const devices = (devR?.body?.devices || [])
+      .filter(d => d.present)
+      .map(d => ({
+        serial: d.serial, model: d.model || d.marketName || d.serial,
+        version: d.version, ready: !!d.ready, using: !!d.using,
+        owner: d.owner?.email || null,
+      }));
+    res.json(devices);
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to list STF devices: ' + e.message });
+  }
+});
+
+// POST /api/mirror/connect — manually reserve + mirror an STF device outside of a test run.
+app.post('/api/mirror/connect', async (req, res) => {
+  const { serial } = req.body || {};
+  if (!serial) return res.status(400).json({ error: 'serial required' });
+  if (currentRun) return res.status(409).json({ error: 'A test is currently running — stop it first' });
+  try {
+    const reserved = await stfAcquireDevice(serial);
+    mirrorSerial  = reserved;
+    mirrorAdbHost = new URL(STF_BASE_URL).hostname;
+    manualMirror  = true;
+    broadcast({ type: 'device_mirror_ready', serial: mirrorSerial, adbHost: mirrorAdbHost });
+    res.json({ serial: mirrorSerial, adbHost: mirrorAdbHost });
+  } catch (e) {
+    res.status(500).json({ error: 'Failed to connect: ' + e.message });
+  }
+});
+
+// POST /api/mirror/disconnect — release a manually-mirrored device (no-op during a real test run).
+app.post('/api/mirror/disconnect', async (req, res) => {
+  if (!manualMirror) return res.json({ ok: true });
+  const serial = mirrorSerial;
+  mirrorSerial  = null;
+  mirrorAdbHost = null;
+  manualMirror  = false;
+  if (serial) await stfReleaseDevice(serial);
+  broadcast({ type: 'device_mirror_cleared' });
+  res.json({ ok: true });
+});
+
 function startTest(file, deviceOverride, ws, fromStep, batchRun, existingRunId, finalizeRun) {
   if (currentRun) {
     try { process.kill(-currentRun.pid, 'SIGTERM'); } catch (_) {}
@@ -1363,14 +1419,10 @@ function startNetworkCapture(ws) {
   currentRequest  = null;
   currentResponse = null;
 
-  const device = getConnectedDevice();
   // okhttp.OkHttpClient logs at INFO (survives MediaTek DEBUG suppression).
   // OkHttp:D is the HttpLoggingInterceptor tag — kept as fallback for non-MediaTek devices.
   const tagFilters = ['OkHttp:D', 'okhttp.OkHttpClient:I'];
-  const args = [
-    ...(device ? ['-s', device] : []),
-    'logcat', '-s', ...tagFilters, '-v', 'brief',
-  ];
+  const args = adbArgs('logcat', '-s', ...tagFilters, '-v', 'brief');
 
   networkLogcat = spawn('adb', args);
 
@@ -1532,6 +1584,7 @@ function processLine(line, ws) {
   if (forgeStarted) {
     mirrorSerial  = forgeStarted[1];
     mirrorAdbHost = forgeStarted[2];
+    manualMirror  = false; // a real test run now owns this device, not the manual picker
     broadcast({ type: 'device_mirror_ready', serial: mirrorSerial, adbHost: mirrorAdbHost });
   }
 

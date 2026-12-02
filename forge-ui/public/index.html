@@ -1635,6 +1635,13 @@
       <span id="device-label">Checking device…</span>
     </div>
 
+    <!-- Manual STF device mirror — connect/mirror a farm device without running a test -->
+    <div id="stf-mirror-bar" style="display:none;width:100%;align-items:center;gap:8px;flex-wrap:wrap">
+      <select id="stf-device-select" style="flex:1;min-width:140px;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:5px;font-size:11px;outline:none"></select>
+      <button class="ibar-btn" id="btn-stf-connect" onclick="connectStfMirror()" style="padding:4px 10px;font-size:11px">🔌 Connect</button>
+      <button class="ibar-btn" id="btn-stf-disconnect" onclick="disconnectStfMirror()" style="display:none;padding:4px 10px;font-size:11px">✕ Disconnect</button>
+    </div>
+
     <!-- App install status -->
     <div id="apk-bar" style="display:none;width:100%;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:8px 10px;font-size:11px">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -2251,6 +2258,16 @@ function handleMessage(msg) {
       document.getElementById('device-dot').className = 'dot online';
       document.getElementById('device-label').textContent = msg.serial + ' (STF)';
       startScreenPoll();
+      break;
+
+    case 'device_mirror_cleared':
+      // Manual mirror disconnected by another client — reflect it here too
+      stopScreenPoll();
+      document.getElementById('device-dot').className = 'dot offline';
+      document.getElementById('device-label').textContent = 'No device connected';
+      document.getElementById('btn-stf-connect').style.display    = '';
+      document.getElementById('btn-stf-disconnect').style.display = 'none';
+      document.getElementById('stf-device-select').disabled        = false;
       break;
 
     case 'done': {
@@ -3068,6 +3085,8 @@ function forceRefresh() {
 function refreshScreen() { doRefresh(); }
 
 // ── Device check ──────────────────────────────────────────────────────────
+let stfMirrorBarInited = false;
+
 async function checkDevice() {
   try {
     const res  = await fetch('/api/device');
@@ -3081,11 +3100,67 @@ async function checkDevice() {
       dot.className = 'dot offline';
       lbl.textContent = 'No device connected';
     }
+    if (data.cloud) {
+      document.getElementById('stf-mirror-bar').style.display = 'flex';
+      if (!stfMirrorBarInited) { stfMirrorBarInited = true; loadStfDeviceList(); }
+    }
   } catch (_) {
     document.getElementById('device-dot').className = 'dot offline';
     document.getElementById('device-label').textContent = 'Server unreachable';
   }
   checkApkStatus();
+}
+
+// ── Manual STF device mirror (no test running) ──────────────────────────────
+async function loadStfDeviceList() {
+  const sel = document.getElementById('stf-device-select');
+  try {
+    const res     = await fetch('/api/stf/devices');
+    const devices = await res.json();
+    sel.innerHTML = devices.map(d =>
+      `<option value="${d.serial}" ${d.using ? 'disabled' : ''}>` +
+      `${d.model} (${d.version || '?'})${d.using ? ' — in use' : ''}</option>`
+    ).join('') || '<option value="">No devices present</option>';
+  } catch (_) {
+    sel.innerHTML = '<option value="">Failed to load devices</option>';
+  }
+}
+
+async function connectStfMirror() {
+  const serial = document.getElementById('stf-device-select').value;
+  if (!serial) return;
+  const btn = document.getElementById('btn-stf-connect');
+  btn.disabled = true; btn.textContent = 'Connecting…';
+  try {
+    const res = await fetch('/api/mirror/connect', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ serial }),
+    });
+    const data = await res.json();
+    if (!res.ok) { alert(data.error || 'Connect failed'); return; }
+    document.getElementById('btn-stf-connect').style.display    = 'none';
+    document.getElementById('btn-stf-disconnect').style.display = '';
+    document.getElementById('stf-device-select').disabled       = true;
+  } catch (e) {
+    alert('Connect failed: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '🔌 Connect';
+  }
+}
+
+async function disconnectStfMirror() {
+  const btn = document.getElementById('btn-stf-disconnect');
+  btn.disabled = true; btn.textContent = 'Disconnecting…';
+  try {
+    await fetch('/api/mirror/disconnect', { method: 'POST' });
+  } catch (_) {}
+  document.getElementById('btn-stf-connect').style.display    = '';
+  document.getElementById('btn-stf-disconnect').style.display = 'none';
+  document.getElementById('stf-device-select').disabled        = false;
+  btn.disabled = false; btn.textContent = '✕ Disconnect';
+  stopScreenPoll();
+  document.getElementById('device-dot').className = 'dot offline';
+  document.getElementById('device-label').textContent = 'No device connected';
 }
 
 // ── APK install ────────────────────────────────────────────────────────────

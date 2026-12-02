@@ -12,6 +12,7 @@ public class ActionFactory {
             case "toggleMobileData":  return new ToggleMobileDataAction();
             case "tap":               return new TapAction();
             case "enterText":         return new EnterTextAction();
+            case "clearAndType":      return new ClearAndTypeAction();
             case "launchApp":         return new LaunchAppAction();
             case "tapIfPresent":      return new TapIfPresentAction();
             case "waitFor":           return new WaitForAction();
@@ -60,6 +61,9 @@ public class ActionFactory {
             case "captureText":              return new CaptureTextAction();
             case "captureToast":             return new CaptureToastAction();
             case "captureNetworkValue":      return new CaptureNetworkValueAction();
+            case "clearLogcat":              return new ClearLogcatAction();
+            case "captureFromLogcat":        return new CaptureFromLogcatAction();
+            case "transformVar":             return new TransformVarAction();
             case "assertStoredText":         return new AssertStoredTextAction();
             case "assertText":               return new AssertTextAction();
 
