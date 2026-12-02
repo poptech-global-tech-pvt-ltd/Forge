@@ -1,3 +1,7 @@
+7_day_return:
+  android:
+    - type: accessibilityId
+      value: 7 days&#10;return
 add_to_cart_snackbar:
   android:
     - type: accessibilityId
@@ -38,6 +42,10 @@ address_selection_title_text:
   android:
     - type: accessibilityId
       value: address_selection_title_text
+amt_refunded_row:
+  android:
+    - type: accessibilityId
+      value: order_item_v2_refund_row
 banner_image:
   android:
     - type: accessibilityId
@@ -570,6 +578,10 @@ clp_section_view_all_9:
   android:
     - type: accessibilityId
       value: clp_section_view_all_9
+cod_available:
+  android:
+    - type: accessibilityId
+      value: COD&#10;available
 cod_payment_expand:
   android:
     - type: accessibilityId
@@ -598,6 +610,10 @@ dp_search_icon:
   android:
     - type: accessibilityId
       value: product_details_search_button
+edge_image_banner_image_0:
+  android:
+    - type: accessibilityId
+      value: edge_image_banner_image_0
 Expand:
   android:
     - type: accessibilityId
@@ -622,6 +638,10 @@ invoice:
   android:
     - type: accessibilityId
       value: order_details_v2_row
+make_it_pop:
+  android:
+    - type: accessibilityId
+      value: payment_sounds_sound_row
 more_details_accordian:
   android:
     - type: accessibilityId
@@ -650,6 +670,62 @@ odp_pay_in3_size_text:
   android:
     - type: accessibilityId
       value: odp_pay_in3_size_text
+odp_refund_accordion:
+  android:
+    - type: accessibilityId
+      value: pop_accordion_row
+odp_refund_amount_text:
+  android:
+    - type: accessibilityId
+      value: odp_refund_amount_text
+odp_refund_combined_amount:
+  android:
+    - type: accessibilityId
+      value: odp_refund_combined_amount_row
+odp_refund_date:
+  android:
+    - type: accessibilityId
+      value: odp_refund_date_text
+odp_refund_destination:
+  android:
+    - type: accessibilityId
+      value: odp_refund_destination_text
+odp_refund_popcoins:
+  android:
+    - type: accessibilityId
+      value: odp_refund_popcoins_text
+odp_refund_popcoins_text:
+  android:
+    - type: accessibilityId
+      value: odp_refund_popcoins_text
+odp_refund_rrn_copy_button:
+  android:
+    - type: accessibilityId
+      value: order_details_v2_refund_rrn_copy_icon
+odp_refund_rrn_text:
+  android:
+    - type: accessibilityId
+      value: odp_refund_rrn_text
+odp_refund_status_card:
+  android:
+    - type: accessibilityId
+      value: order_details_v2_refund_status_card
+odp_refund_status_label:
+  android:
+    - type: accessibilityId
+      value: odp_refund_status_label_text
+odp_refund_timeline_step_0:
+  android:
+    - type: accessibilityId
+      value: odp_refund_timeline_step_0
+odp_refund_timeline_step_1:
+  android:
+    - type: accessibilityId
+      value: odp_refund_timeline_step_1
+odp_refund_timeline_step_2:
+  android:
+    - type: accessibilityId
+      value: odp_refund_timeline_step_2
 olp_empty_state:
   android:
     - type: accessibilityId
@@ -781,6 +857,7 @@ order_details_v2_cancel_reason_selection_button:
 order_details_v2_cancel_reason_selection_v2_item_item_0:
   android:
     - type: accessibilityId
+      value: order_details_v2_cancel_reason_selection_v2_item1_item_0
       value: order_details_v2_cancel_reason_selection_v2_item1_item_0  # healed from: order_details_v2_cancel_reason_selection_v2_item_item_0
 order_details_v2_cancel_reason_selection_v2_item_item_1:
   android:
@@ -845,6 +922,7 @@ order_details_v2_return_reason_strip_v2_row:
 order_details_v2_status_text:
   android:
     - type: accessibilityId
+      value: order_details_v2_row
       value: order_details_v2_row  # healed from: order_details_v2_status_text
 order_details_v2_track_button:
   android:
@@ -962,6 +1040,10 @@ pdp_customer_ratings_section:
   android:
     - type: accessibilityId
       value: pdp_customer_ratings_section
+pdp_delivery_date_text:
+  android:
+    - type: accessibilityId
+      value: pdp_delivery_date_text
 pdp_select_size_text:
   android:
     - type: accessibilityId
@@ -990,6 +1072,10 @@ pop_top_bar_with_content_row:
   android:
     - type: accessibilityId
       value: pop_top_bar_with_content_row
+poptunes:
+  android:
+    - type: accessibilityId
+      value: home_landscape_slider_item_1
 Processing:
   android:
     - type: accessibilityId
@@ -1198,6 +1284,18 @@ Ready_to_ship:
   android:
     - type: accessibilityId
       value: orders_select_order_filter_bottom_sheet_item1_item_4
+refund_item_popcoin:
+  android:
+    - type: accessibilityId
+      value: order_item_v2_refund_popcoins_text
+refund_item_price:
+  android:
+    - type: accessibilityId
+      value: order_item_v2_refund_amount_text
+refund_row:
+  android:
+    - type: accessibilityId
+      value: order_details_v2_refund_footer_text_row
 return_details_status_text:
   android:
     - type: accessibilityId
@@ -1519,6 +1617,10 @@ Truck:
   android:
     - type: accessibilityId
       value: Truck
+Trusted_seller:
+  android:
+    - type: accessibilityId
+      value: Trusted&#10;seller
 wishlist_add_to_cart:
   android:
     - type: accessibilityId

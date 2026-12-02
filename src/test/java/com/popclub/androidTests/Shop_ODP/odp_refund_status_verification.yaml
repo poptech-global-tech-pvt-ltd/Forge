@@ -1,0 +1,81 @@
+testName: ODP — verify refund status section, badge, and RRN on completed refund
+platform: android
+noReset: true
+loginRequired: false
+retry: 1
+
+testCaseIds:
+  - PO-17032
+  - PO-17035
+  - PO-17040
+
+features:
+  - common
+  - login
+  - home
+  - shop
+  - profile
+
+tags:
+  - smoke
+
+steps:
+  - action: launchApp
+
+  - action: loginIfNeeded
+    value: "1234561122"
+    text: "560102"
+
+  - action: waitFor
+    element: home_tab
+
+  # Navigate to orders
+  - action: call
+    flow: navigate_to_orders
+
+  - action: waitFor
+    element: order_item_v2_status_text
+    timeout: 10
+
+  # Scroll OLP until we find an order with price in refund (needed for RRN/UTR)
+  - action: scrollUntilVisible
+    element: refund_item_price
+
+  # Tap that order to open ODP
+  - action: tap
+    element: refund_item_price
+
+  - action: waitFor
+    element: order_details_v2_status_text
+    timeout: 5
+
+  # PO-17032: Verify Refund status section is visible on ODP
+  - action: verifyElement
+    element: odp_refund_status_card
+    testCaseId: PO-17032
+
+  # PO-17035: Verify header badge shows 'Refund completed' in green
+  - action: verifyElement
+    element: odp_refund_status_label
+    testCaseId: PO-17035
+
+  - action: assertText
+    element: odp_refund_status_label
+    value: "Refund completed"
+    testCaseId: PO-17035
+
+  # PO-17040: Verify RRN/UTR number displays with copy action
+  - action: scrollUntilVisible
+    element: odp_refund_rrn_text
+
+  - action: verifyElement
+    element: odp_refund_rrn_text
+    testCaseId: PO-17040
+
+  - action: captureText
+    element: odp_refund_rrn_text
+    variable: rrn_number
+
+  - action: verifyElement
+    element: odp_refund_rrn_copy_button
+    testCaseId: PO-17040

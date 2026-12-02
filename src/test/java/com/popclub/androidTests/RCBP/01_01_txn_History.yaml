@@ -8,6 +8,8 @@ testCaseIds:
 features: 
   - common
   - billpay
+  - shop
+  - home
   
 tags: 
    - regression
@@ -23,17 +25,16 @@ steps:
     text: "560102"
     
   - action: tap
-    element: bills_tab  
+    element: rcbp_tab  
      
-  - action: scrollTo
-    element: edge_image_banner_image_8  
+  - action: scrollUntilVisible
+    element: rcbp_history
    
   - action: tap
-    element: edge_image_banner_image_8
+    element: rcbp_history
    
   - action: verifyElement
     element: month
-    
 
   - action: tap
     element: month

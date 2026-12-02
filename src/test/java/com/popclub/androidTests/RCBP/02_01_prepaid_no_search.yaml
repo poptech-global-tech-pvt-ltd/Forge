@@ -9,24 +9,27 @@ features:
   - login
   - home
   - shop
+  - billpay
 
 tags:
   - smoke
 
 steps:
   - action: launchApp
+  
   - action: loginIfNeeded
     value: "1234561122"
     text: "560102"
     
   - action: tap
-    element: bills_tab  
+    element: rcbp_tab  
   
-  - action: scrollTo
-    element: Mobile_prepaid
-
+  - action: scrollUntilVisible
+    element: rcbp_history
+    
   - action: tap
-    element: Mobile_prepaid
+    element: prepaid_recharge
+    
 
 # PO-13175 — no search results for unmatched query
   - action: tap
@@ -40,5 +43,5 @@ steps:
     value: search
     
   - action: verifyElement
-    element: no_contact_found
-    testCaseID: P0-13175
+    element: prepaid_no_result
+    testCaseId: P0-13175

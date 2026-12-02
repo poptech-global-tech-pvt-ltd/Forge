@@ -6,7 +6,7 @@ loginRequired: false
 
 testCaseIds: [PO-15556, PO-13267, PO-13271]
 
-features: [common, billpay]
+features: [common, billpay, home]
 
 tags: [smoke, rcbp, billpay, history, e2e]
 
@@ -23,11 +23,11 @@ steps:
     element: bills_tab  
  
   # CONFIRM: entry point to RCBP transaction history
-  - action: scrollTo
-    element: edge_image_banner_image_8  # healed locator → clp_section_row_1
+  - action: scrollUntilVisible
+    element: rcbp_history # healed locator → clp_section_row_1
    
   - action: tap
-    element: edge_image_banner_image_8
+    element: rcbp_history
  
   # Category + Month filter together (2 filters active → intersection + combined chip count)
   - action: tap

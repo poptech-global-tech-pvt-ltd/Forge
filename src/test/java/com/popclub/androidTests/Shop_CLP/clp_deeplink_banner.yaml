@@ -1,0 +1,46 @@
+testName: CLP — open via deep link and verify banners
+platform: android
+noReset: true
+loginRequired: false
+retry: 1
+
+testCaseIds:
+  - PO-CLP-DEEPLINK
+
+features:
+  - common
+  - login
+  - home
+  - shop
+
+tags:
+  - smoke
+  - clp
+
+steps:
+  - action: launchApp
+
+  - action: loginIfNeeded
+    value: "1234561122"
+    text: "560102"
+
+  # Open CLP via deep link (no home/shop tabs on this page)
+  - action: openDeepLink
+    value: "https://dl.popclub.co/qa-testing"
+
+  # Verify CLP screen loaded
+  - action: waitFor
+    element: clp_screen
+    timeout: 10
+
+  # Verify at least first section/banner is visible
+  - action: verifyElement
+    element: clp_section_row_0
+
+  # Verify promo banner if present
+  - action: tap
+    element: clp_section_row_0
+    
+  - action: verifyElement
+    element: make_it_pop
+
