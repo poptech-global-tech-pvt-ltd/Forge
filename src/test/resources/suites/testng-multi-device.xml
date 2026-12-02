@@ -1,0 +1,33 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+
+<suite name="Multi Device" parallel="tests" thread-count="2">
+
+    <listeners>
+        <listener class-name="com.popclub.listener.TestListener"/>
+    </listeners>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         Device A — OnePlus (6 tests)
+         Serial: CPH2649
+    ════════════════════════════════════════════════════════════════════ -->
+    <test name="Login — Device A">
+        <parameter name="deviceSerial" value="a207699b"/>
+        <parameter name="projectId"    value="d8f4a221-bc6d-47d8-9448-0834f5d012ec"/>
+        <parameter name="phone"        value="1234561122"/>
+        <parameter name="testFile"     value="ts_login_continue_disabled_partial_number.yaml,ts_login_edit_phone_from_otp_screen.yaml,ts_login_phone_rejects_non_numeric.yaml,ts_login_referral_code_apply_new_user.yaml,ts_smv_pass_auto_request_id.yaml,ts_smv_pass_logged_in.yaml"/>
+        <classes><class name="com.popclub.runner.TestRunnerTest"/></classes>
+    </test>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         Device B — Samsung S24 (5 tests)
+         Serial: RZCXA1H2M5E
+    ════════════════════════════════════════════════════════════════════ -->
+    <test name="Login — Device B">
+        <parameter name="deviceSerial" value="RZCXA1H2M5E"/>
+        <parameter name="projectId"    value="d8f4a221-bc6d-47d8-9448-0834f5d012ec"/>
+        <parameter name="phone"        value="9620807101"/>
+        <parameter name="testFile"     value="ts_login_no_mobile_data_blocked.yaml,ts_smv_dual_sim_no_data_edit_verify_fail.yaml,ts_smv_dual_sim_switch_data_dismiss_retry_smv_pass.yaml,ts_smv_dual_sim_switch_data_open_settings_wa_fail.yaml,ts_smv_fail_no_wa_installed.yaml"/>
+        <classes><class name="com.popclub.runner.TestRunnerTest"/></classes>
+    </test>
+
+</suite>
