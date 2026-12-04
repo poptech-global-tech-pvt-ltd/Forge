@@ -1,0 +1,31 @@
+testName: tuition create
+platform: android
+noReset: false
+loginRequired: true
+retry: 1
+
+features:
+  - common
+  - login
+  - home
+  - shop
+  - tuition
+
+tags:
+  - smoke
+
+steps:
+  - action: launchApp
+
+  - action: tapByText
+    value: "Skip"
+    optional: true
+
+  - action: loginIfNeeded
+    value: "8076853318"
+    text: "560102"
+
+  - action: waitFor
+    element: Home
+
+  - action: captureToken
